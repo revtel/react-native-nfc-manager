@@ -131,6 +131,9 @@ export function buildNfcExceptionAndroid(error: string) {
   if (error === 'cancelled') {
     return new UserCancel();
   }
+  if (error === 'security violation') {
+    return new SecurityViolation(error);
+  }
 
   return new NfcErrorBase(error);
 }

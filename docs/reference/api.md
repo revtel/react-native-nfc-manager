@@ -110,3 +110,17 @@ Android tag results from discovery and `getTag()` may include these optional, di
 Byte values are unsigned (0–255). An unsupported or unavailable field is omitted; check for its presence before using it. These values come from Android's cached tag discovery data and do not trigger another NFC command. The new NFC-A and NFC-V fields and `hiLayerResponse` are Android-only; `historicalBytes` can also be reported by iOS ISO 7816 tags.
 
 The [2026-10-09 device record](../ANDROID_TAG_METADATA_VALIDATION_2026-10-09.md) covers representative NFC-A, NFC-V and ISO-DEP over NFC-A metadata. ISO-DEP over NFC-B `hiLayerResponse` remains unverified.
+
+## Android transceive security errors
+
+On Android, if the platform throws a `SecurityException` during
+`NfcManager.transceive()` or `NfcManager.isoDepHandler.transceive()`, the
+promise rejects with `NfcError.SecurityViolation`. Other transceive failures
+keep their existing behavior. Use `instanceof NfcError.SecurityViolation`
+rather than matching the message. Check Logcat for the original native error:
+the error type does not identify a specific denied permission.
+
+For example, [Android 18's payment AID protection](https://developer.android.com/about/versions/18/features-and-changes?hl=en#protection-against-nfc-phishing-attacks)
+can reject selection of a protected payment AID for apps targeting API 38 or
+higher. If your app needs that reader access, declare `android.permission.NFC_PAYMENT_AID_READER` in the
+app's manifest. The library does not add it.
