@@ -131,7 +131,32 @@ describe('NfcManager (android)', () => {
         'message',
         'security violation',
       );
+      await expect(failure).rejects.not.toHaveProperty('nativeDetail');
       expect(lastNativeCall()).toEqual(['transceive', [bytes]]);
+
+      for (const [code, nativeDetail] of [
+        [
+          'stale-tag',
+          'Android reported that the NFC tag handle is no longer valid.',
+        ],
+        [
+          'payment-reader-permission',
+          'Android referenced android.permission.NFC_PAYMENT_AID_READER.',
+        ],
+      ]) {
+        NativeNfcManager.setNextError(
+          `security violation:${code}`,
+          'transceive',
+        );
+        const knownFailure = transceive(bytes);
+        await expect(knownFailure).rejects.toBeInstanceOf(
+          NfcManagerModule.NfcError.SecurityViolation,
+        );
+        await expect(knownFailure).rejects.toMatchObject({
+          message: 'security violation',
+          nativeDetail,
+        });
+      }
 
       NativeNfcManager.setNextError('transceive fail', 'transceive');
       const genericFailure = transceive(bytes);
@@ -145,6 +170,8 @@ describe('NfcManager (android)', () => {
         'message',
         'transceive fail',
       );
+
+      await expect(genericFailure).rejects.not.toHaveProperty('nativeDetail');
 
       callNative.mockResolvedValueOnce([0x90, 0x00]);
       await expect(transceive(bytes)).resolves.toEqual([0x90, 0x00]);

@@ -511,7 +511,10 @@ declare module 'react-native-nfc-manager' {
   }
 
   export namespace NfcError {
-    export class NfcErrorBase extends Error {}
+    export class NfcErrorBase extends Error {
+      /** Optional diagnostic text; do not use it for application logic. */
+      readonly nativeDetail?: string;
+    }
     export class UnsupportedFeature extends NfcErrorBase {}
     export class SecurityViolation extends NfcErrorBase {}
     export class InvalidParameter extends NfcErrorBase {}

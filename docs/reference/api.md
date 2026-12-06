@@ -117,10 +117,15 @@ On Android, if the platform throws a `SecurityException` during
 `NfcManager.transceive()` or `NfcManager.isoDepHandler.transceive()`, the
 promise rejects with `NfcError.SecurityViolation`. Other transceive failures
 keep their existing behavior. Use `instanceof NfcError.SecurityViolation`
-rather than matching the message. Check Logcat for the original native error:
-the error type does not identify a specific denied permission.
+rather than matching the message. An optional `error.nativeDetail` provides
+diagnostic text for recognized Android cases, such as a stale tag handle or
+a reference to the payment-reader permission. Unknown security errors,
+other transceive failures and iOS errors do not gain this field. Raw platform
+messages, which may contain tag identifiers, stay in Logcat; redact identifiers
+before sharing logs. Neither the error type nor the diagnostic text alone
+confirms which permission was denied.
 
 For example, [Android 18's payment AID protection](https://developer.android.com/about/versions/18/features-and-changes?hl=en#protection-against-nfc-phishing-attacks)
 can reject selection of a protected payment AID for apps targeting API 38 or
-higher. If your app needs that reader access, declare `android.permission.NFC_PAYMENT_AID_READER` in the
-app's manifest. The library does not add it.
+higher. If your app needs that reader access, declare
+`android.permission.NFC_PAYMENT_AID_READER` in the app's manifest. The library does not add it.
