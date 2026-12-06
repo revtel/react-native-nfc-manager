@@ -1,5 +1,15 @@
 ## Unreleased
 
+## [4.3.1](https://github.com/revtel/react-native-nfc-manager/releases/tag/v4.3.1) (2026-12-06)
+
+### Fixed
+
+- Android: expose native `SecurityException` from `transceive()` and
+  `isoDepHandler.transceive()` as `NfcError.SecurityViolation`. Recognized
+  cases include optional, sanitized `nativeDetail` without raw tag
+  identifiers. Other failures, iOS behavior, and manifest permissions are
+  unchanged.
+
 ## [4.3.0](https://github.com/revtel/react-native-nfc-manager/releases/tag/v4.3.0) (2026-11-16)
 
 ### Added
