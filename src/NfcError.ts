@@ -1,8 +1,18 @@
 import {Platform} from 'react-native';
 
 export class NfcErrorBase extends Error {}
+export interface NfcErrorBase {
+  readonly nativeDetail?: string;
+}
 export class UnsupportedFeature extends NfcErrorBase {}
-export class SecurityViolation extends NfcErrorBase {}
+export class SecurityViolation extends NfcErrorBase {
+  constructor(message?: string, nativeDetail?: string) {
+    super(message);
+    if (nativeDetail !== undefined) {
+      Object.defineProperty(this, 'nativeDetail', {value: nativeDetail});
+    }
+  }
+}
 export class InvalidParameter extends NfcErrorBase {}
 export class InvalidParameterLength extends NfcErrorBase {}
 export class ParameterOutOfBound extends NfcErrorBase {}
@@ -130,6 +140,20 @@ export function buildNfcExceptionIOS(error: string) {
 export function buildNfcExceptionAndroid(error: string) {
   if (error === 'cancelled') {
     return new UserCancel();
+  }
+  switch (error) {
+    case 'security violation:stale-tag':
+      return new SecurityViolation(
+        'security violation',
+        'Android reported that the NFC tag handle is no longer valid.',
+      );
+    case 'security violation:payment-reader-permission':
+      return new SecurityViolation(
+        'security violation',
+        'Android referenced android.permission.NFC_PAYMENT_AID_READER.',
+      );
+    case 'security violation':
+      return new SecurityViolation(error);
   }
 
   return new NfcErrorBase(error);

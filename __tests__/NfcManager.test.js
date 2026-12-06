@@ -202,7 +202,10 @@ describe('NfcManager (ios)', () => {
   });
 
   test('API: repeated request error reaches a terminal rejection', async () => {
-    NativeNfcManager.setNextError('request already active', 'requestTechnology');
+    NativeNfcManager.setNextError(
+      'request already active',
+      'requestTechnology',
+    );
     await expect(
       NfcManager.requestTechnology(NfcTech.Ndef),
     ).rejects.toMatchObject({message: 'request already active'});
@@ -216,6 +219,16 @@ describe('NfcManager (ios)', () => {
     NfcManager.setAlertMessage('hello');
     expect(lastNativeCall()[0]).toEqual('setAlertMessage');
     expect(lastNativeCall()[1]).toEqual(['hello']);
+  });
+
+  test('iOS security violations still do not expose nativeDetail', async () => {
+    NativeNfcManager.setNextError(
+      `NFCError:${NfcErrorIOS.errCodes.securityViolation},native detail`,
+      'getTag',
+    );
+    const failure = NfcManager.getTag();
+    await expect(failure).rejects.toBeInstanceOf(NfcError.SecurityViolation);
+    await expect(failure).rejects.not.toHaveProperty('nativeDetail');
   });
 
   test('NfcErrorIOS', () => {

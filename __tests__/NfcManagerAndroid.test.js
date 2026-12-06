@@ -111,6 +111,73 @@ describe('NfcManager (android)', () => {
     });
   });
 
+  test.each([
+    ['transceive', (bytes) => NfcManager.transceive(bytes)],
+    [
+      'isoDepHandler.transceive',
+      (bytes) => NfcManager.isoDepHandler.transceive(bytes),
+    ],
+  ])(
+    '%s distinguishes a native security violation from other failures',
+    async (_, transceive) => {
+      const bytes = [0x01];
+
+      NativeNfcManager.setNextError('security violation', 'transceive');
+      const failure = transceive(bytes);
+      await expect(failure).rejects.toBeInstanceOf(
+        NfcManagerModule.NfcError.SecurityViolation,
+      );
+      await expect(failure).rejects.toHaveProperty(
+        'message',
+        'security violation',
+      );
+      await expect(failure).rejects.not.toHaveProperty('nativeDetail');
+      expect(lastNativeCall()).toEqual(['transceive', [bytes]]);
+
+      for (const [code, nativeDetail] of [
+        [
+          'stale-tag',
+          'Android reported that the NFC tag handle is no longer valid.',
+        ],
+        [
+          'payment-reader-permission',
+          'Android referenced android.permission.NFC_PAYMENT_AID_READER.',
+        ],
+      ]) {
+        NativeNfcManager.setNextError(
+          `security violation:${code}`,
+          'transceive',
+        );
+        const knownFailure = transceive(bytes);
+        await expect(knownFailure).rejects.toBeInstanceOf(
+          NfcManagerModule.NfcError.SecurityViolation,
+        );
+        await expect(knownFailure).rejects.toMatchObject({
+          message: 'security violation',
+          nativeDetail,
+        });
+      }
+
+      NativeNfcManager.setNextError('transceive fail', 'transceive');
+      const genericFailure = transceive(bytes);
+      await expect(genericFailure).rejects.toBeInstanceOf(
+        NfcError.NfcErrorBase,
+      );
+      await expect(genericFailure).rejects.not.toBeInstanceOf(
+        NfcError.SecurityViolation,
+      );
+      await expect(genericFailure).rejects.toHaveProperty(
+        'message',
+        'transceive fail',
+      );
+
+      await expect(genericFailure).rejects.not.toHaveProperty('nativeDetail');
+
+      callNative.mockResolvedValueOnce([0x90, 0x00]);
+      await expect(transceive(bytes)).resolves.toEqual([0x90, 0x00]);
+    },
+  );
+
   test('API: getNfcAntennaInfo forwards the native result', async () => {
     const antennaInfo = {
       deviceWidth: 77,

@@ -165,6 +165,8 @@ async function smoke() {
   void ___;
   void ____;
   void _____;
+  const nativeDetail: string | undefined = new NfcError.SecurityViolation().nativeDetail;
+  void nativeDetail;
   void NfcErrorIOS.errCodes.userCancel;
 }
 

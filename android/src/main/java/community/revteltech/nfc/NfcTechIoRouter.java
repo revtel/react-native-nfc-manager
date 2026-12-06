@@ -181,6 +181,9 @@ class NfcTechIoRouter {
 
             Log.d(LOG_TAG, "transceive not supported");
             callback.invoke(ERR_API_NOT_SUPPORT);
+        } catch (SecurityException ex) {
+            Log.d(LOG_TAG, "transceive security violation", ex);
+            callback.invoke(transceiveSecurityError(ex));
         } catch (Exception ex) {
             Log.d(LOG_TAG, "transceive fail: " + ex);
             callback.invoke(ERR_TRANSCEIVE_FAIL);
