@@ -9,10 +9,13 @@ public class RNNfcManager: NSObject {
     static var runtimeTechRequestTypes: [String]?
     static var runtimeTechRequestCallback: RNNfcResponseSenderBlock?
     static var runtimeSessionInvalidationCallback: RNNfcResponseSenderBlock?
+    // When the held session began, so a session that ended can be told from one still starting.
+    static var runtimeSessionBeganAt: Date?
 
     static func resetSessionsState() {
         runtimeSession = nil
         runtimeTagSession = nil
+        runtimeSessionBeganAt = nil
         runtimeSessionDelegateProxy = nil
     }
 
@@ -316,8 +319,48 @@ public extension RNNfcManager {
             return true
         }
 
+        if releaseStaleSession() {
+            return true
+        }
+
         callback(["Duplicated registration", NSNull()])
         return false
+    }
+
+    // CoreNFC sometimes ends a session without calling didInvalidateWithError. The state above then holds that
+    // session forever: every request and cancel answers "Duplicated registration" until the app is killed. A
+    // session that is not ready this long after it began has ended: settle whatever still waits on it, forget it,
+    // and let the new request start. One still starting, or still ready, is left alone.
+    static let staleSessionGraceSeconds: TimeInterval = 3
+
+    static func releaseStaleSession() -> Bool {
+        let heldReady: Bool
+        if let tagSession = runtimeTagSession {
+            heldReady = tagSession.isReady
+        } else if let ndefSession = runtimeSession {
+            heldReady = ndefSession.isReady
+        } else {
+            return true
+        }
+        guard !heldReady,
+              let beganAt = runtimeSessionBeganAt,
+              Date().timeIntervalSince(beganAt) > staleSessionGraceSeconds else {
+            return false
+        }
+
+        NSLog("NfcManager releasing a session that ended without invalidating")
+        let staleTagSession = runtimeTagSession
+        let staleNdefSession = runtimeSession
+        let techRequestCallback = runtimeTechRequestCallback
+        let invalidationCallback = takeSessionInvalidationCallback()
+        resetSessionsState()
+        resetRequestState()
+        techRequestCallback?(["Session released", NSNull()])
+        invalidationCallback?([])
+        // The delegate checks isCurrent*Session, so a late callback from these sessions now does nothing.
+        staleTagSession?.invalidate()
+        staleNdefSession?.invalidate()
+        return true
     }
 
     @objc(createAndBeginTagSessionWithTechs:options:callback:)
@@ -347,6 +390,7 @@ public extension RNNfcManager {
 
             runtimeSessionDelegateProxy = delegate
             runtimeTagSession = tagSession
+            runtimeSessionBeganAt = Date()
             runtimeTechRequestTypes = techs
             runtimeTechRequestCallback = callback
 
@@ -377,6 +421,7 @@ public extension RNNfcManager {
 
             runtimeSessionDelegateProxy = delegate
             runtimeSession = ndefSession
+            runtimeSessionBeganAt = Date()
 
             ndefSession.begin()
             callback([])
