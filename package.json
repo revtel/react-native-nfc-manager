@@ -50,7 +50,7 @@
     "@babel/preset-env": "^7.12.11",
     "@babel/preset-react": "^7.12.10",
     "@babel/preset-typescript": "^7.27.1",
-    "@expo/config-plugins": "~10.0.0",
+    "@expo/config-plugins": "~58.0.14",
     "@react-native-community/eslint-config": "^3.2.0",
     "@release-it/conventional-changelog": "^8.0.1",
     "dotenv-cli": "^7.4.2",
